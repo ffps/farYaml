@@ -1,0 +1,89 @@
+name: Build FarYaml
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-2022
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up MSVC
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Check dependencies
+        shell: pwsh
+        run: |
+          if (!(Test-Path "third_party/far-sdk/plugin.hpp")) { throw "FAR SDK header not found" }
+          if (!(Test-Path "third_party/yaml-cpp/include/yaml-cpp/yaml.h")) { throw "yaml-cpp headers not found" }
+          if (!(Test-Path "third_party/yaml-cpp/src")) { throw "yaml-cpp sources not found" }
+
+      - name: Build yaml-cpp static library
+        shell: pwsh
+        run: |
+          $yaml = "third_party/yaml-cpp"
+          $obj = "build/yaml-cpp-obj"
+          New-Item -ItemType Directory -Force -Path $obj, "build/lib" | Out-Null
+          $sources = Get-ChildItem "$yaml/src/*.cpp" | Sort-Object Name
+          if ($sources.Count -eq 0) { throw "No yaml-cpp source files found" }
+          foreach ($source in $sources) {
+            Write-Host "Compiling $($source.Name)"
+            cl /nologo /c /EHsc /MD /O2 /W3 /std:c++14 /DYAML_CPP_STATIC_DEFINE /I"$yaml/include" /Fo"$obj/$($source.BaseName).obj" "$($source.FullName)"
+            if ($LASTEXITCODE -ne 0) { throw "yaml-cpp compilation failed: $($source.Name)" }
+          }
+          lib /nologo /OUT:build/lib/yaml-cpp.lib "$obj/*.obj"
+          if ($LASTEXITCODE -ne 0) { throw "yaml-cpp library creation failed" }
+
+      - name: Build optimized plugin DLL
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path bin | Out-Null
+          cl /nologo /EHsc /std:c++17 /MD /O2 /W3 /utf-8 /DUNICODE /D_UNICODE /DYAML_CPP_STATIC_DEFINE /I third_party/far-sdk /I third_party/yaml-cpp/include /I src /c src/plugin.cpp /Fo:bin/FarYaml.obj
+          if ($LASTEXITCODE -ne 0) { throw "Plugin compilation failed" }
+          rc /nologo /I src /Fo bin/far-yaml.res src/far-yaml.rc
+          if ($LASTEXITCODE -ne 0) { throw "Resource compilation failed" }
+          link /nologo /DLL /OUT:bin/FarYaml.dll /DEF:src/far-yaml.def bin/FarYaml.obj bin/far-yaml.res build/lib/yaml-cpp.lib kernel32.lib user32.lib
+          if ($LASTEXITCODE -ne 0) { throw "DLL linking failed" }
+          Write-Host "FarYaml.dll size:"
+          Get-Item bin/FarYaml.dll | Select-Object Name, Length | Format-Table -AutoSize
+          Copy-Item help/FarYamlRus.hlf, help/FarYamlEng.hlf, readme.md bin/
+
+      - name: Prepare release package
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path release/FarYaml | Out-Null
+          Copy-Item bin/FarYaml.dll, bin/FarYamlRus.hlf, bin/FarYamlEng.hlf, bin/readme.md release/FarYaml/
+          Compress-Archive -Path release/FarYaml -DestinationPath release/FarYaml.zip -Force
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: FarYaml-${{ github.sha }}
+          path: |
+            bin/FarYaml.dll
+            bin/FarYamlRus.hlf
+            bin/FarYamlEng.hlf
+            bin/readme.md
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: release/FarYaml.zip
+          generate_release_notes: true
