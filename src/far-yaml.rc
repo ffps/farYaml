@@ -1,0 +1,32 @@
+#include <winver.h>
+#include "version.h"
+
+VS_VERSION_INFO VERSIONINFO
+ FILEVERSION FARYAML_VERSION_MAJOR,FARYAML_VERSION_MINOR,FARYAML_VERSION_PATCH,0
+ PRODUCTVERSION FARYAML_VERSION_MAJOR,FARYAML_VERSION_MINOR,FARYAML_VERSION_PATCH,0
+ FILEFLAGSMASK 0x3fL
+ FILEFLAGS 0x0L
+ FILEOS VOS_NT_WINDOWS32
+ FILETYPE VFT_DLL
+ FILESUBTYPE VFT2_UNKNOWN
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904B0"
+        BEGIN
+            VALUE "CompanyName", "Claude (Anthropic)"
+            VALUE "FileDescription", "FarYaml - YAML files as archives for FAR Manager 3"
+            VALUE "FileVersion", FARYAML_VERSION_STR
+            VALUE "InternalName", "FarYaml"
+            VALUE "LegalCopyright", "Free"
+            VALUE "OriginalFilename", "far-yaml.dll"
+            VALUE "ProductName", "FarYaml"
+            VALUE "ProductVersion", FARYAML_VERSION_STR
+            VALUE "Comments", "Author: Claude (Anthropic)"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x409, 1200
+    END
+END
