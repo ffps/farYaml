@@ -22,7 +22,8 @@ $^#YAML Browser Plugin#
 
    ~Limitations~@Limits@
 
-FarYaml is free software. Author: Claude (Anthropic).
+   ~About~@About@
+
 
 @Description
 $^#Description#
@@ -172,3 +173,12 @@ $^#Limitations#
   - Comments are not available (and F4 does not save) for UTF-32 files.
   - F4 does not save items of flow collections {...} [...] and aliases.
   - Searching (Alt-F7) enters at most 16 levels deep.
+
+@About
+$ #About#
+
+FarYaml 0.2.3
+
+Free software. Coded by: Claude (Anthropic) free.
+
+Project repository: ~GitHub~@https://github.com/ffps/farYaml@
